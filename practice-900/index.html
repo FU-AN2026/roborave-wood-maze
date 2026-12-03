@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木板迷宮｜基本抽籤</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f0;color:#183630;font:1rem/1.55 system-ui,sans-serif}
+main{width:min(92%,43rem);margin:1.3rem auto 3rem}
+section{padding:clamp(1rem,4vw,2rem);background:white;border:1px solid #cfdfd8;border-radius:1rem;margin-bottom:1rem}
+h1,h2{margin:0;color:#173e33}
+fieldset{border:1px solid #a9c3b9;border-radius:.55rem;margin:1rem 0;padding:.7rem}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+label{display:grid;gap:.2rem}
+input,button{font:inherit;min-height:2.75rem;border-radius:.45rem}
+input{width:100%;border:1px solid #8fa89e;padding:.35rem}
+button{border:0;color:#fff;background:#265f50;padding:.45rem .7rem;font-weight:700}
+button:disabled{color:#485851;background:#e0e9e4}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem}
+#current-map svg{display:block;width:100%;height:min(63vh,35rem)}
+.map-board{fill:#ffdaab;stroke:#76543d;stroke-width:.8}
+.map-label{fill:#183630;font-size:5px;text-anchor:middle;dominant-baseline:middle;font-weight:700}
+.map-end{fill:#205b7a}
+.map-connector{fill:#83c8d3;stroke:#255c68;stroke-width:.8}
+.map-label{font-size:7px}
+</style>
+<main>
+<section><h1>木板迷宮抽籤</h1>
+<p>填寫手邊庫存及三個轉角的分配，再查詢可以練習的地圖。</p>
+  <form id="settings" novalidate>
+    <fieldset>
+      <legend>木板庫存</legend>
+      <div class="fields">
+        <label>短板 46 cm <input name="board46" type="number" min="0" step="1" inputmode="numeric" value="0"></label>
+        <label>中板 76 cm <input name="board76" type="number" min="0" step="1" inputmode="numeric" value="0"></label>
+        <label>長板 134 cm <input name="board134" type="number" min="0" step="1" inputmode="numeric" value="0"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>轉角次數</legend>
+      <div class="fields">
+        <label>45° <input name="turn45" type="number" min="0" step="1" inputmode="numeric" value="1"></label>
+        <label>90° <input name="turn90" type="number" min="0" step="1" inputmode="numeric" value="1"></label>
+        <label>135° <input name="turn135" type="number" min="0" step="1" inputmode="numeric" value="1"></label>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button type="submit">查詢可抽組合</button>
+      <button id="open-comparison" type="button" disabled>抽一張地圖</button>
+    </div>
+    <p id="result" role="status"></p>
+  </form>
+</section>
+<section id="current-map" tabindex="-1" hidden>
+<h2>本次地圖</h2><p></p>
+<svg role="img" aria-label="完整木板迷宮俯視圖，標出直板、連接件及起終點"></svg>
+</section>
+</main>
+<script defer src="./index-data.js"></script>
+<script defer src="./app.js"></script>
+</html>
