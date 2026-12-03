@@ -156,13 +156,14 @@ export class PlanetStage {
     const planetY = this.h + planetR * 0.56;
     drawGlowingPlanet(ctx, planetX, planetY, planetR, time);
 
-    // Draw perspective path of 4 planks extending forward toward the horizon (Mockup 2!)
+    // Draw perspective path of 4 planks extending forward toward the horizon (scaled cleanly for mobile & desktop)
     const turns = this.currentMap ? this.currentMap.turns : [];
+    const k = Math.max(0.62, Math.min(1, this.w / 960));
     const basePlanks = [
-      { x: this.w * 0.28, y: this.h * 0.88, w: 170, h: 120, tilt: -0.22 },
-      { x: this.w * 0.43, y: this.h * 0.74, w: 132, h: 86, tilt: turns[0]?.dir === 'L' ? -0.35 : 0.25 },
-      { x: this.w * 0.57, y: this.h * 0.62, w: 100, h: 62, tilt: turns[1]?.dir === 'L' ? -0.4 : 0.3 },
-      { x: this.w * 0.68, y: this.h * 0.51, w: 74, h: 46, tilt: turns[2]?.dir === 'L' ? -0.35 : 0.2 },
+      { x: this.w * 0.28, y: this.h * 0.88, w: 170 * k, h: 120 * k, tilt: -0.22 },
+      { x: this.w * 0.43, y: this.h * 0.74, w: 132 * k, h: 86 * k, tilt: turns[0]?.dir === 'L' ? -0.35 : 0.25 },
+      { x: this.w * 0.57, y: this.h * 0.62, w: 100 * k, h: 62 * k, tilt: turns[1]?.dir === 'L' ? -0.4 : 0.3 },
+      { x: this.w * 0.68, y: this.h * 0.51, w: 74 * k, h: 46 * k, tilt: turns[2]?.dir === 'L' ? -0.35 : 0.2 },
     ];
 
     // Draw from farthest (3) to nearest (0) so overlapping perspective looks natural

@@ -45,8 +45,9 @@ export class MarbleRaceStage {
     this.canvas.height = Math.round(this.h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Track world dimensions (tall vertical pinball course)
-    this.trackWidth = Math.min(this.w * 0.72, 560);
+    // Track world dimensions (consistent spacing on both mobile & desktop!)
+    const isNarrow = this.w < 640;
+    this.trackWidth = isNarrow ? Math.min(this.w - 28, 420) : Math.min(this.w * 0.72, 540);
     this.trackLeft = (this.w - this.trackWidth) / 2;
     this.trackRight = this.trackLeft + this.trackWidth;
     this.startY = 120;
@@ -71,37 +72,66 @@ export class MarbleRaceStage {
         y: this.startY - 22,
         vx: (Math.random() - 0.5) * 45,
         vy: 0,
-        r: 15,
+        r: 14,
+        spin: Math.random() * Math.PI * 2,
         trail: [],
         bestY: this.startY - 22,
         stuckTime: 0,
       };
     });
 
-    // Build pegs (normal star pegs, peach bouncy bumpers, cyan magnet swirls)
+    // 1. Slanted Capsule Deflector Ramps (prevents any straight-down drop!)
+    this.ramps = [];
+    const tw = this.trackWidth;
+    const tl = this.trackLeft;
+    const rampSpecs = [
+      // Alternating slanted wooden deflectors down the course
+      { x1: tl + 14, y1: 270, x2: tl + tw * 0.44, y2: 335, style: 'wood' },
+      { x1: tl + tw - 14, y1: 420, x2: tl + tw * 0.56, y2: 485, style: 'wood' },
+      { x1: tl + tw * 0.24, y1: 610, x2: tl + tw * 0.76, y2: 655, style: 'cyan' },
+      { x1: tl + 14, y1: 860, x2: tl + tw * 0.42, y2: 930, style: 'wood' },
+      { x1: tl + tw - 14, y1: 990, x2: tl + tw * 0.58, y2: 1060, style: 'wood' },
+      { x1: tl + tw * 0.74, y1: 1210, x2: tl + tw * 0.26, y2: 1260, style: 'cyan' },
+      // Bottom V-funnel deflectors guiding toward center Star Gate
+      { x1: tl + 10, y1: 1445, x2: tl + tw * 0.34, y2: 1525, style: 'wood' },
+      { x1: tl + tw - 10, y1: 1445, x2: tl + tw * 0.66, y2: 1525, style: 'wood' },
+    ];
+    for (const r of rampSpecs) {
+      this.ramps.push({ ...r, radius: 9, pulse: 0 });
+    }
+
+    // 2. Rotating Star Windmills (for dramatic mid-race overtakes!)
+    this.spinners = [
+      { x: tl + tw * 0.5, y: 760, armLen: Math.min(54, tw * 0.14), angle: 0, speed: 2.3 },
+      { x: tl + tw * 0.5, y: 1135, armLen: Math.min(54, tw * 0.14), angle: 0.7, speed: -2.6 },
+    ];
+
+    // 3. Tighter staggered peg matrix (adapts column count for mobile vs desktop!)
     this.pegs = [];
-    const rows = 13;
-    const rowGap = (this.finishY - this.startY - 220) / rows;
-    for (let r = 0; r < rows; r++) {
-      const y = this.startY + 115 + r * rowGap;
-      const cols = r % 2 === 0 ? 5 : 4;
-      const margin = 48;
-      const usable = this.trackWidth - margin * 2;
+    const pegRowsY = [215, 365, 535, 705, 815, 955, 1085, 1320, 1395];
+    pegRowsY.forEach((y, rIdx) => {
+      const cols = tw < 380 ? (rIdx % 2 === 0 ? 4 : 3) : (rIdx % 2 === 0 ? 6 : 5);
+      const margin = tw < 380 ? 28 : 38;
+      const usable = tw - margin * 2;
       for (let c = 0; c < cols; c++) {
-        const x = this.trackLeft + margin + (cols === 1 ? usable / 2 : (c / (cols - 1)) * usable);
+        const x = tl + margin + (cols === 1 ? usable / 2 : (c / (cols - 1)) * usable);
+        // Skip pegs too close to spinner hubs
+        if (this.spinners.some((sp) => Math.hypot(x - sp.x, y - sp.y) < sp.armLen + 26)) {
+          continue;
+        }
         const roll = Math.random();
         let type = 'normal';
-        if (roll < 0.22) type = 'bumper';
-        else if (roll < 0.38) type = 'magnet';
+        if (roll < 0.28) type = 'bumper';
+        else if (roll < 0.44) type = 'magnet';
         this.pegs.push({
-          x: x + (Math.random() - 0.5) * 14,
+          x: x + (Math.random() - 0.5) * 10,
           y,
-          r: type === 'bumper' ? 16 : type === 'magnet' ? 14 : 11,
+          r: type === 'bumper' ? 15 : type === 'magnet' ? 13 : 10,
           type,
           pulse: 0,
         });
       }
-    }
+    });
 
     this.sparks = [];
     this.cameraY = 0;
@@ -159,9 +189,15 @@ export class MarbleRaceStage {
       if (s.life <= 0) this.sparks.splice(i, 1);
     }
 
-    // Decay peg pulses
+    // Decay peg & ramp pulses and rotate star windmills
     for (const p of this.pegs) {
       if (p.pulse > 0) p.pulse = Math.max(0, p.pulse - dt * 3.5);
+    }
+    for (const r of this.ramps) {
+      if (r.pulse > 0) r.pulse = Math.max(0, r.pulse - dt * 3.5);
+    }
+    for (const sp of this.spinners) {
+      sp.angle += sp.speed * dt;
     }
 
     if (this.phase === 'countdown') {
@@ -209,6 +245,8 @@ export class MarbleRaceStage {
 
         m.x += m.vx * dt;
         m.y += m.vy * dt;
+        // Rolling spin visual tied to horizontal & vertical speed
+        m.spin += (m.vx * 0.08 + m.vy * 0.015) * dt;
 
         // Track walls
         if (m.x - m.r < this.trackLeft) {
@@ -217,6 +255,79 @@ export class MarbleRaceStage {
         } else if (m.x + m.r > this.trackRight) {
           m.x = this.trackRight - m.r;
           m.vx = -Math.abs(m.vx) * 0.8 - 30;
+        }
+
+        // Slanted capsule ramp collisions (forces zig-zag rolling & bounces!)
+        for (const r of this.ramps) {
+          const sx = r.x2 - r.x1;
+          const sy = r.y2 - r.y1;
+          const lenSq = sx * sx + sy * sy || 1;
+          const t = Math.max(0, Math.min(1, ((m.x - r.x1) * sx + (m.y - r.y1) * sy) / lenSq));
+          const cx = r.x1 + t * sx;
+          const cy = r.y1 + t * sy;
+          const dx = m.x - cx;
+          const dy = m.y - cy;
+          const dist = Math.hypot(dx, dy);
+          const minDist = m.r + r.radius;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            m.x = cx + nx * (minDist + 0.5);
+            m.y = cy + ny * (minDist + 0.5);
+            const dot = m.vx * nx + m.vy * ny;
+            if (dot < 0) {
+              const bounce = r.style === 'cyan' ? 0.92 : 0.72;
+              m.vx = m.vx - (1 + bounce) * dot * nx;
+              m.vy = m.vy - (1 + bounce) * dot * ny;
+              // Add slight downhill roll impulse along the ramp slope
+              const len = Math.sqrt(lenSq);
+              const dirSign = sy >= 0 ? 1 : -1;
+              m.vx += (sx / len) * dirSign * 42;
+              r.pulse = 0.85;
+              if (Math.random() < 0.35) {
+                this._spawnSparks(cx, cy, r.style === 'cyan' ? '#7cf7ff' : '#ffd28c', 4);
+                soundFX.playMarbleBounce(false);
+              }
+            }
+          }
+        }
+
+        // Rotating Star Windmill blade collisions
+        for (const sp of this.spinners) {
+          for (let b = 0; b < 2; b++) {
+            const ang = sp.angle + (b * Math.PI) / 2;
+            const bx = Math.cos(ang) * sp.armLen;
+            const by = Math.sin(ang) * sp.armLen;
+            const x1 = sp.x - bx;
+            const y1 = sp.y - by;
+            const x2 = sp.x + bx;
+            const y2 = sp.y + by;
+            const sx = x2 - x1;
+            const sy = y2 - y1;
+            const lenSq = sx * sx + sy * sy || 1;
+            const t = Math.max(0, Math.min(1, ((m.x - x1) * sx + (m.y - y1) * sy) / lenSq));
+            const cx = x1 + t * sx;
+            const cy = y1 + t * sy;
+            const dx = m.x - cx;
+            const dy = m.y - cy;
+            const dist = Math.hypot(dx, dy);
+            const minDist = m.r + 7;
+            if (dist < minDist && dist > 0.001) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              m.x = cx + nx * (minDist + 0.6);
+              m.y = cy + ny * (minDist + 0.6);
+              // Tangential kick from rotating blade!
+              const rx = cx - sp.x;
+              const ry = cy - sp.y;
+              const bladeVx = -sp.speed * ry * 1.4;
+              const bladeVy = sp.speed * rx * 1.4;
+              m.vx = m.vx * 0.55 + bladeVx + nx * 95;
+              m.vy = m.vy * 0.55 + bladeVy + ny * 60;
+              this._spawnSparks(cx, cy, '#ffe28a', 6);
+              soundFX.playMarbleBounce(true);
+            }
+          }
         }
 
         // Peg collisions & magnet swirls
@@ -363,6 +474,76 @@ export class MarbleRaceStage {
     ctx.fillText('★ 太空星門終點 ★', this.w / 2, this.finishY + 26);
     ctx.restore();
 
+    // Draw slanted capsule deflector ramps
+    for (const r of this.ramps) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      // Outer dark storybook border
+      ctx.strokeStyle = '#3b2112';
+      ctx.lineWidth = r.radius * 2 + 4;
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1);
+      ctx.lineTo(r.x2, r.y2);
+      ctx.stroke();
+
+      // Inner wood or glowing cyan capsule fill
+      ctx.strokeStyle = r.style === 'cyan' ? '#6cf2ff' : '#f4ad64';
+      if (r.pulse > 0.1) {
+        ctx.shadowColor = r.style === 'cyan' ? '#7cf7ff' : '#ffd28c';
+        ctx.shadowBlur = 14 * r.pulse;
+      }
+      ctx.lineWidth = r.radius * 2 - 1;
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1);
+      ctx.lineTo(r.x2, r.y2);
+      ctx.stroke();
+
+      // Highlight ridge
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1 - 2);
+      ctx.lineTo(r.x2, r.y2 - 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw rotating Star Windmills
+    for (const sp of this.spinners) {
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(sp.angle);
+      ctx.lineCap = 'round';
+      for (let b = 0; b < 2; b++) {
+        ctx.rotate((b * Math.PI) / 2);
+        ctx.strokeStyle = '#2d1c3d';
+        ctx.lineWidth = 15;
+        ctx.beginPath();
+        ctx.moveTo(-sp.armLen, 0);
+        ctx.lineTo(sp.armLen, 0);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffd670';
+        ctx.shadowColor = '#ffd670';
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(-sp.armLen, 0);
+        ctx.lineTo(sp.armLen, 0);
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#6cf4ff';
+      ctx.strokeStyle = '#2d1c3d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Draw pegs
     for (const p of this.pegs) {
       ctx.save();
@@ -440,7 +621,7 @@ export class MarbleRaceStage {
         ctx.restore();
       }
 
-      // Marble sphere
+      // Marble sphere with subtle visible rolling spin!
       ctx.save();
       const mg = ctx.createRadialGradient(m.x - 4, m.y - 5, 2, m.x, m.y, m.r);
       mg.addColorStop(0, '#ffffff');
@@ -453,6 +634,18 @@ export class MarbleRaceStage {
       ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      // Rotating inner swirl/stripe so marble spin is visibly lively
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.rotate(m.spin);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, m.r * 0.55, 0.2, 1.5);
+      ctx.stroke();
+      ctx.restore();
 
       // Crisp pill label above marble (high contrast like GACHAGO!)
       ctx.font = '800 11.5px "Fredoka", "Noto Sans TC", sans-serif';
