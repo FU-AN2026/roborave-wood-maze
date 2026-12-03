@@ -784,6 +784,33 @@ body {
   font-weight: 900;
 }
 
+.any-turns-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(108, 244, 255, 0.14);
+  border: 1.5px solid rgba(114, 232, 255, 0.45);
+  color: #dffbff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.any-turns-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: #6cf4ff;
+  cursor: pointer;
+}
+
+.turn-grid.dimmed {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .turn-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

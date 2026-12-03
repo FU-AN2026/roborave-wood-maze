@@ -136,7 +136,11 @@
           <h3>📐 調整轉角次數 <span class="sub-hint">(合計須為 3 次)</span></h3>
           <button type="button" class="popover-close" data-close-popover aria-label="收合">✕</button>
         </div>
-        <div class="turn-grid">
+        <label class="any-turns-toggle">
+          <input type="checkbox" id="toggle-any-turns" />
+          <span>🎲 不限轉角（隨機抽所有角度組合）</span>
+        </label>
+        <div id="turn-grid-wrap" class="turn-grid">
           <div class="turn-pill">
             <span class="turn-angle">45°</span>
             <button type="button" class="step-btn cyan" data-field="turn45" data-delta="-1" aria-label="減少 45 度">−</button>
