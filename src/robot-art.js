@@ -102,57 +102,122 @@ export function drawSpaceBackground(ctx, w, h, time, stars, showGalaxy = true) {
 export function drawGlowingPlanet(ctx, cx, cy, radius, time = 0) {
   ctx.save();
 
-  // Outer atmospheric halo
-  const halo = ctx.createRadialGradient(cx, cy, radius * 0.9, cx, cy, radius * 1.18);
-  halo.addColorStop(0, 'rgba(104, 219, 255, 0.45)');
-  halo.addColorStop(0.5, 'rgba(62, 165, 255, 0.16)');
-  halo.addColorStop(1, 'rgba(62, 165, 255, 0)');
-  ctx.fillStyle = halo;
+  // 1. Multi-layered luminous atmospheric aura (storybook turquoise-azure glow)
+  const outerHalo = ctx.createRadialGradient(
+    cx,
+    cy - radius * 0.08,
+    radius * 0.86,
+    cx,
+    cy,
+    radius * 1.24
+  );
+  outerHalo.addColorStop(0, 'rgba(128, 240, 255, 0.52)');
+  outerHalo.addColorStop(0.35, 'rgba(66, 186, 255, 0.26)');
+  outerHalo.addColorStop(0.7, 'rgba(56, 114, 245, 0.09)');
+  outerHalo.addColorStop(1, 'rgba(56, 114, 245, 0)');
+  ctx.fillStyle = outerHalo;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 1.18, 0, Math.PI * 2);
+  ctx.arc(cx, cy, radius * 1.24, 0, Math.PI * 2);
   ctx.fill();
 
-  // Clip sphere for surface bands
+  // Clip inside sphere
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
 
-  // Main azure sphere gradient
+  // 2. Rich translucent water-planet base gradient (bright cyan crown -> deep sapphire bottom)
   const body = ctx.createRadialGradient(
-    cx - radius * 0.15,
-    cy - radius * 0.45,
-    radius * 0.1,
     cx,
-    cy,
-    radius * 1.08
+    cy - radius * 0.62,
+    radius * 0.08,
+    cx,
+    cy + radius * 0.08,
+    radius * 1.12
   );
-  body.addColorStop(0, '#78ecff');
-  body.addColorStop(0.32, '#3db8f5');
-  body.addColorStop(0.72, '#2171cc');
-  body.addColorStop(1, '#123d8c');
+  body.addColorStop(0, '#9cf7ff');
+  body.addColorStop(0.22, '#53d6ff');
+  body.addColorStop(0.52, '#2996e8');
+  body.addColorStop(0.82, '#1b53b5');
+  body.addColorStop(1, '#10296e');
   ctx.fillStyle = body;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
 
-  // Gentle stylized horizontal storybook bands
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.lineWidth = radius * 0.065;
-  for (let i = -3; i <= 3; i++) {
-    const by = cy + i * radius * 0.26 + Math.sin(time * 0.5 + i) * 3;
+  // 3. Soft, feathered drifting ocean-current & cloud bands (no harsh hard edges!)
+  const bandCount = 6;
+  for (let i = 0; i < bandCount; i++) {
+    const phase = (i / bandCount) * Math.PI * 2;
+    const driftY = Math.sin(time * 0.35 + phase) * (radius * 0.018);
+    const by = cy - radius * 0.78 + (i / (bandCount - 1)) * radius * 1.56 + driftY;
+    const bandH = radius * (0.09 + (i % 2) * 0.04);
+
+    const bandGrad = ctx.createLinearGradient(cx, by - bandH, cx, by + bandH);
+    bandGrad.addColorStop(0, 'rgba(160, 242, 255, 0)');
+    bandGrad.addColorStop(0.5, i % 2 === 0 ? 'rgba(145, 238, 255, 0.13)' : 'rgba(18, 62, 155, 0.14)');
+    bandGrad.addColorStop(1, 'rgba(160, 242, 255, 0)');
+
+    ctx.fillStyle = bandGrad;
     ctx.beginPath();
-    ctx.ellipse(cx, by, radius * 1.15, radius * 0.18, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.ellipse(
+      cx + Math.sin(time * 0.25 + i) * radius * 0.04,
+      by,
+      radius * 1.18,
+      bandH,
+      -0.03,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
   }
 
-  // Top rim highlight
-  const rim = ctx.createRadialGradient(cx, cy - radius * 0.1, radius * 0.85, cx, cy, radius);
-  rim.addColorStop(0, 'rgba(255, 255, 255, 0)');
-  rim.addColorStop(0.92, 'rgba(180, 245, 255, 0.22)');
-  rim.addColorStop(1, 'rgba(220, 252, 255, 0.65)');
-  ctx.fillStyle = rim;
+  // 4. Glossy water-sphere top crescent specular sheen (subtle glass-water depth)
+  const sheen = ctx.createRadialGradient(
+    cx - radius * 0.12,
+    cy - radius * 0.72,
+    radius * 0.04,
+    cx,
+    cy - radius * 0.35,
+    radius * 0.75
+  );
+  sheen.addColorStop(0, 'rgba(235, 253, 255, 0.42)');
+  sheen.addColorStop(0.45, 'rgba(148, 242, 255, 0.14)');
+  sheen.addColorStop(1, 'rgba(148, 242, 255, 0)');
+  ctx.fillStyle = sheen;
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fill();
 
+  // 5. Deep bottom-edge ambient occlusion for true 3D roundness
+  const shadow = ctx.createRadialGradient(
+    cx,
+    cy - radius * 0.18,
+    radius * 0.68,
+    cx,
+    cy,
+    radius * 1.02
+  );
+  shadow.addColorStop(0, 'rgba(8, 20, 68, 0)');
+  shadow.addColorStop(0.84, 'rgba(10, 26, 82, 0.24)');
+  shadow.addColorStop(1, 'rgba(155, 244, 255, 0.58)');
+  ctx.fillStyle = shadow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // 6. Crisp glowing atmospheric rim line around top horizon
+  ctx.save();
+  const rimStroke = ctx.createLinearGradient(cx, cy - radius, cx, cy + radius);
+  rimStroke.addColorStop(0, 'rgba(215, 252, 255, 0.92)');
+  rimStroke.addColorStop(0.35, 'rgba(116, 232, 255, 0.48)');
+  rimStroke.addColorStop(1, 'rgba(78, 138, 255, 0.16)');
+  ctx.strokeStyle = rimStroke;
+  ctx.lineWidth = Math.max(2, radius * 0.008);
+  ctx.shadowColor = '#7cf3ff';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius - 0.5, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -260,23 +325,40 @@ export function drawCuteRobotFront(ctx, x, y, scale = 1, time = 0, options = {})
   ctx.stroke();
   ctx.restore();
 
-  // Cat ears
-  ctx.fillStyle = '#ffb599';
+  // Distinct cute pointed cat ears (clearly visible above head!)
+  ctx.fillStyle = '#ffc0a3';
   // Left ear
   ctx.beginPath();
-  ctx.moveTo(-22, -22);
-  ctx.quadraticCurveTo(-24, -44, -8, -32);
+  ctx.moveTo(-24, -20);
+  ctx.quadraticCurveTo(-28, -48, -6, -33);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Right ear
+  // Left inner ear blush
+  ctx.fillStyle = '#f28b82';
   ctx.beginPath();
-  ctx.moveTo(22, -22);
-  ctx.quadraticCurveTo(24, -44, 8, -32);
+  ctx.moveTo(-20, -25);
+  ctx.quadraticCurveTo(-22, -39, -11, -32);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right ear
+  ctx.fillStyle = '#ffc0a3';
+  ctx.beginPath();
+  ctx.moveTo(24, -20);
+  ctx.quadraticCurveTo(28, -48, 6, -33);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  // Right inner ear blush
+  ctx.fillStyle = '#f28b82';
+  ctx.beginPath();
+  ctx.moveTo(20, -25);
+  ctx.quadraticCurveTo(22, -39, 11, -32);
+  ctx.closePath();
+  ctx.fill();
 
   // Head
   ctx.fillStyle = bodyGrad;
@@ -284,6 +366,12 @@ export function drawCuteRobotFront(ctx, x, y, scale = 1, time = 0, options = {})
   ctx.roundRect(-27, -34, 54, 44, 20);
   ctx.fill();
   ctx.stroke();
+
+  // Soft glossy forehead highlight
+  ctx.fillStyle = 'rgba(255, 248, 240, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(-8, -28, 12, 4, -0.15, 0, Math.PI * 2);
+  ctx.fill();
 
   // Headphones (left & right with glowing cyan rings)
   const drawEarphone = (ex) => {

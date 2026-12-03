@@ -121,13 +121,14 @@ export class PlanetStage {
     const planetY = this.h + planetR * 0.74;
     drawGlowingPlanet(ctx, planetX, planetY, planetR, time);
 
-    // Position cute robot cheerfully on the glowing planet crown (clean Codex hero!)
+    // Position cute robot happily trotting on the glowing planet crown (with cute puff clouds!)
     const isMobile = this.w < 780;
     const robotX = this.w * (isMobile ? 0.5 : 0.42);
     const dx = robotX - planetX;
     const surfaceY = planetY - Math.sqrt(Math.max(1, planetR * planetR - dx * dx));
     const scale = isMobile ? 1.08 : 1.48;
     drawCuteRobotFront(ctx, robotX, surfaceY - 34 * scale, scale, time, {
+      running: true,
       showSparks: true,
       showShadow: true,
     });
@@ -314,12 +315,19 @@ export class PlanetStage {
         24,
         14
       );
+      const startRect = [
+        { x: startBadgeWorld.x - 26, y: startBadgeWorld.y - 16 },
+        { x: startBadgeWorld.x + 26, y: startBadgeWorld.y - 16 },
+        { x: startBadgeWorld.x + 26, y: startBadgeWorld.y + 16 },
+        { x: startBadgeWorld.x - 26, y: startBadgeWorld.y + 16 },
+      ];
       const endBadgeWorld = findClearBadgePos(
         endPoint,
         { x: Math.cos(sLast.heading), y: Math.sin(sLast.heading) },
         segments,
         24,
-        14
+        14,
+        [startRect]
       );
 
       const sp = mapPt(startPoint);

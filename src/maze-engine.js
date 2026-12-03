@@ -625,7 +625,14 @@ export function generateValidMazes({ board46, board76, board134, turn45, turn90,
  * Find a clear, non-overlapping position for a Start/End badge around `anchor`
  * so it never covers any wooden board polygon (e.g. P52807).
  */
-export function findClearBadgePos(anchor, outDir, segments, halfW = 22, halfH = 13) {
+export function findClearBadgePos(
+  anchor,
+  outDir,
+  segments,
+  halfW = 22,
+  halfH = 13,
+  avoidPolys = []
+) {
   const ox = outDir.x;
   const oy = outDir.y;
   // Perpendicular unit vector
@@ -639,26 +646,31 @@ export function findClearBadgePos(anchor, outDir, segments, halfW = 22, halfH = 
     { x: anchor.x - ox * 14 + px * 26, y: anchor.y - oy * 14 + py * 26 },
     { x: anchor.x - ox * 14 - px * 26, y: anchor.y - oy * 14 - py * 26 },
     // 3. Pure perpendicular left / right
-    { x: anchor.x + px * 30, y: anchor.y + py * 30 },
-    { x: anchor.x - px * 30, y: anchor.y - py * 30 },
+    { x: anchor.x + px * 32, y: anchor.y + py * 32 },
+    { x: anchor.x - px * 32, y: anchor.y - py * 32 },
     // 4. Diagonal outward
-    { x: anchor.x + (ox + px) * 24, y: anchor.y + (oy + py) * 24 },
-    { x: anchor.x + (ox - px) * 24, y: anchor.y + (oy - py) * 24 },
+    { x: anchor.x + (ox + px) * 26, y: anchor.y + (oy + py) * 26 },
+    { x: anchor.x + (ox - px) * 26, y: anchor.y + (oy - py) * 26 },
     // 5. Further inward + perpendicular
-    { x: anchor.x - ox * 28 + px * 28, y: anchor.y - oy * 28 + py * 28 },
-    { x: anchor.x - ox * 28 - px * 28, y: anchor.y - oy * 28 - py * 28 },
-    // 6. Farther outward past blocking board
-    { x: anchor.x + ox * 52, y: anchor.y + oy * 52 },
+    { x: anchor.x - ox * 30 + px * 30, y: anchor.y - oy * 30 + py * 30 },
+    { x: anchor.x - ox * 30 - px * 30, y: anchor.y - oy * 30 - py * 30 },
+    // 6. Farther outward past blocking board or sibling badge
+    { x: anchor.x + ox * 54, y: anchor.y + oy * 54 },
+  ];
+
+  const makeRect = (cx, cy) => [
+    { x: cx - halfW, y: cy - halfH },
+    { x: cx + halfW, y: cy - halfH },
+    { x: cx + halfW, y: cy + halfH },
+    { x: cx - halfW, y: cy + halfH },
   ];
 
   const overlapsAny = (cx, cy) => {
-    const rectPoly = [
-      { x: cx - halfW, y: cy - halfH },
-      { x: cx + halfW, y: cy - halfH },
-      { x: cx + halfW, y: cy + halfH },
-      { x: cx - halfW, y: cy + halfH },
-    ];
-    return segments.some((s) => polygonsIntersect(rectPoly, s.poly));
+    const rectPoly = makeRect(cx, cy);
+    return (
+      segments.some((s) => polygonsIntersect(rectPoly, s.poly)) ||
+      avoidPolys.some((p) => polygonsIntersect(rectPoly, p))
+    );
   };
 
   for (const c of candidates) {
@@ -684,12 +696,19 @@ export function renderEngineeringSVG(map) {
     22,
     13
   );
+  const startRect = [
+    { x: startPos.x - 24, y: startPos.y - 15 },
+    { x: startPos.x + 24, y: startPos.y - 15 },
+    { x: startPos.x + 24, y: startPos.y + 15 },
+    { x: startPos.x - 24, y: startPos.y + 15 },
+  ];
   const endPos = findClearBadgePos(
     endPoint,
     { x: Math.cos(sLast.heading), y: Math.sin(sLast.heading) },
     segments,
     22,
-    13
+    13,
+    [startRect]
   );
 
   // Include badge positions in SVG viewBox so badges are never clipped
