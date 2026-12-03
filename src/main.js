@@ -26,6 +26,7 @@ const state = {
   turn45: 1,
   turn90: 1,
   turn135: 1,
+  anyTurns: false,
   mode: 'marble', // 'marble' | 'fast'
   validIds: [],
   customMaps: [],
@@ -53,6 +54,8 @@ const statusBadge = document.getElementById('status-badge');
 const statusBadgeText = document.getElementById('status-badge-text');
 const pillBoardsSummary = document.getElementById('pill-boards-summary');
 const pillTurnsSummary = document.getElementById('pill-turns-summary');
+const toggleAnyTurns = document.getElementById('toggle-any-turns');
+const turnGridWrap = document.getElementById('turn-grid-wrap');
 const pillModeToggle = document.getElementById('pill-mode-toggle');
 const pillModeLabel = document.getElementById('pill-mode-label');
 const popovers = {
@@ -160,7 +163,11 @@ function refreshSettingsUI() {
   });
 
   pillBoardsSummary.textContent = `${state.board46}/${state.board76}/${state.board134}`;
-  pillTurnsSummary.textContent = `${state.turn45}/${state.turn90}/${state.turn135}`;
+  pillTurnsSummary.textContent = state.anyTurns
+    ? '🎲 隨機'
+    : `${state.turn45}/${state.turn90}/${state.turn135}`;
+  if (toggleAnyTurns) toggleAnyTurns.checked = state.anyTurns;
+  if (turnGridWrap) turnGridWrap.classList.toggle('dimmed', state.anyTurns);
 
   const check = queryPracticePool(state, state.customMaps);
   state.validIds = check.ids;
@@ -313,6 +320,14 @@ document.addEventListener('click', (e) => {
     closeAllPopovers();
   }
 });
+
+if (toggleAnyTurns) {
+  toggleAnyTurns.addEventListener('change', () => {
+    state.anyTurns = toggleAnyTurns.checked;
+    soundFX.playClick(state.anyTurns ? 620 : 480);
+    refreshSettingsUI();
+  });
+}
 
 document.querySelectorAll('.step-btn').forEach((btn) => {
   btn.addEventListener('click', () => {

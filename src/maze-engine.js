@@ -37,7 +37,7 @@ export function validateCustomMaze(boards, turns) {
  * Query the official practice-900 index + any cloud/user-added custom maps
  */
 export function queryPracticePool(
-  { board46, board76, board134, turn45, turn90, turn135 },
+  { board46, board76, board134, turn45, turn90, turn135, anyTurns = false },
   customMaps = []
 ) {
   const index = window.practiceIndex;
@@ -61,7 +61,7 @@ export function queryPracticePool(
   }
 
   const totalTurns = turns[0] + turns[1] + turns[2];
-  if (totalTurns !== 3) {
+  if (!anyTurns && totalTurns !== 3) {
     return {
       valid: false,
       error: `三種轉角合計須為 3 次（目前 ${totalTurns} 次）`,
@@ -71,7 +71,7 @@ export function queryPracticePool(
 
   const angleKey = ',' + turns.join(',');
   const officialIds = Object.entries(index).flatMap(([key, list]) => {
-    if (!key.endsWith(angleKey)) return [];
+    if (!anyTurns && !key.endsWith(angleKey)) return [];
     const required = key.split(',', 3).map(Number);
     return required.every((count, i) => count <= stock[i]) ? list : [];
   });
@@ -87,10 +87,9 @@ export function queryPracticePool(
         turn90: m.turns.filter((t) => t.angle === 90).length,
         turn135: m.turns.filter((t) => t.angle === 135).length,
       };
+      const turnsMatch = anyTurns || (c.turn45 === turn45 && c.turn90 === turn90 && c.turn135 === turn135);
       return (
-        c.turn45 === turn45 &&
-        c.turn90 === turn90 &&
-        c.turn135 === turn135 &&
+        turnsMatch &&
         c.board46 <= board46 &&
         c.board76 <= board76 &&
         c.board134 <= board134
